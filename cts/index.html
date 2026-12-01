@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAP CTS 형상관리</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: reference page, sticky section index on the left (desktop), one reading column; two actor colours carry the whole argument (I/F user = amber, real user = teal). */
+:root {
+  --bg: #f3f5f4; --surface: #ffffff; --ink: #1b2422; --muted: #5b6763; --line: #d2dad7;
+  --accent: #1d6a85; --accent-soft: #e2eff4;
+  --iface: #a86a12; --iface-soft: #fbf0dc;
+  --real: #2f7d5a; --real-soft: #e2f2ea;
+  --warn: #b0412e; --warn-soft: #fbe6e1;
+  --code-bg: #eef2f1;
+  --font-body: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121816; --surface: #1a2220; --ink: #e4ebe8; --muted: #9aa8a3; --line: #33403c;
+    --accent: #6cb8d4; --accent-soft: #1b3440; --iface: #e3a84a; --iface-soft: #3a2c14;
+    --real: #6fcf9f; --real-soft: #173528; --warn: #f08a76; --warn-soft: #3d1f19; --code-bg: #0f1513;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121816; --surface: #1a2220; --ink: #e4ebe8; --muted: #9aa8a3; --line: #33403c;
+  --accent: #6cb8d4; --accent-soft: #1b3440; --iface: #e3a84a; --iface-soft: #3a2c14;
+  --real: #6fcf9f; --real-soft: #173528; --warn: #f08a76; --warn-soft: #3d1f19; --code-bg: #0f1513;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+.page { max-width: 1180px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 40px; }
+@media (max-width: 860px) { .page { grid-template-columns: minmax(0, 1fr); gap: 20px; } .toc { position: static !important; } }
+.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 20px); align-self: start; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.toc .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.toc a { color: var(--muted); text-decoration: none; padding: 4px 8px; border-radius: 4px; }
+.toc a:hover, .toc a:focus-visible { color: var(--ink); background: var(--accent-soft); outline: none; }
+@media (max-width: 860px) { .toc { flex-direction: row; flex-wrap: wrap; gap: 4px; } .toc .lbl { width: 100%; margin: 0; } .toc a { border: 1px solid var(--line); } }
+main { min-width: 0; display: flex; flex-direction: column; gap: 48px; }
+header.hero { display: flex; flex-direction: column; gap: 10px; }
+.crumb { font-size: 13px; color: var(--muted); }
+.crumb a { color: var(--accent); }
+h1 { font-size: 30px; line-height: 1.25; margin: 0; text-wrap: balance; font-weight: 700; }
+.lede { font-size: 16px; margin: 0; max-width: 46em; }
+.thesis { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.thesis span { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+section { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 16px; }
+h2 { font-size: 21px; margin: 0; text-wrap: balance; display: flex; gap: 10px; align-items: baseline; }
+h2 .no { font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-weight: 500; }
+h3 { font-size: 16px; margin: 6px 0 0; }
+p { margin: 0; max-width: 48em; }
+.muted { color: var(--muted); }
+code, .mono { font-family: var(--font-mono); font-size: .9em; }
+:not(pre) > code { background: var(--code-bg); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-size: 12px; letter-spacing: .04em; color: var(--muted); font-weight: 600; background: var(--bg); white-space: nowrap; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+th.if, td.if { background: var(--iface-soft); }
+th.rl, td.rl { background: var(--real-soft); }
+.chip { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 600; letter-spacing: .02em; vertical-align: 1px; white-space: nowrap; }
+.chip.if { background: var(--iface-soft); color: var(--iface); border: 1px solid var(--iface); }
+.chip.rl { background: var(--real-soft); color: var(--real); border: 1px solid var(--real); }
+.chip.doc { background: transparent; color: var(--muted); border: 1px dashed var(--muted); font-weight: 500; }
+.chip.ok { background: var(--accent-soft); color: var(--accent); }
+.chip.no { background: var(--warn-soft); color: var(--warn); }
+.diagram { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 12px; }
+.diagram svg { display: block; min-width: 760px; width: 100%; height: auto; }
+.diagram text { font-family: var(--font-body); }
+.callout { border: 1px solid var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.callout h3 { margin: 0; color: var(--warn); font-size: 15px; }
+.callout ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.note { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; color: var(--ink); }
+ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; counter-reset: s; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+ol.steps li:last-child { border-bottom: 0; }
+ol.steps li::before { content: counter(s); font-family: var(--font-mono); font-weight: 600; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 13px; }
+ol.steps b { font-weight: 600; }
+ol.steps .sub { display: block; color: var(--muted); font-size: 13.5px; }
+pre { margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.55; }
+pre .c { color: var(--muted); }
+pre .k { color: var(--accent); font-weight: 600; }
+.codecap { font-size: 12.5px; color: var(--muted); margin-top: -6px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.grid2 > div { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.case { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.case h3 { margin: 0; }
+.case.rl { border-top: 3px solid var(--real); }
+.case.if { border-top: 3px solid var(--iface); }
+.case ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+a { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+</style>
+<style>
+.dg .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.dg .box.a { fill: var(--accent-soft); stroke: var(--accent); }
+.dg .box.r { fill: var(--real-soft); stroke: var(--real); }
+.dg .box.w { fill: var(--warn-soft); stroke: var(--warn); }
+.dg .t { fill: var(--ink); font-size: 15px; font-weight: 700; }
+.dg .s { fill: var(--muted); font-size: 12px; }
+.dg .m { fill: var(--muted); font-size: 11.5px; font-family: var(--font-mono); }
+.dg .ln { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.dg .ln.w { stroke: var(--warn); stroke-dasharray: 5 4; }
+.dg .ah { fill: var(--muted); }
+.dg .wt { fill: var(--warn); font-size: 12px; font-weight: 600; }
+.draft { display: inline-block; font-size: 12px; font-weight: 700; color: var(--warn); border: 1px solid var(--warn); border-radius: 4px; padding: 1px 8px; width: fit-content; }
+.case.w { border-top: 3px solid var(--warn); }
+h4 { font-size: 15px; margin: 4px 0 0; color: var(--accent); }
+.case .lbl2 { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .03em; }
+</style>
+
+</head>
+<body>
+<div class="page">
+<nav class="toc" aria-label="목차">
+  <span class="lbl">목차</span>
+  <a href="#what">CTS가 하는 일</a>
+  <a href="#concepts">기본 개념</a>
+  <a href="#merge">CTS 생성 및 Merge</a>
+  <a href="#rules">꼭 지킬 것</a>
+  <a href="#broken">CTS가 꼬이는 경우</a>
+  <a href="#recover">복구 방법</a>
+  <a href="#tools">도구 모음</a>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="crumb">운영 가이드 · 기준 시스템 S/4HANA 2025 (SAP_BASIS 816) · 3단계 구성(DEV → QAS → PRD) 기준</div>
+  <h1>SAP CTS 형상관리 가이드</h1>
+  <p class="lede">SAP는 개발·설정 변경을 운송 요청(Transport Request) 단위로 기록하고, 그 요청을 정해진 경로로 QA와 운영 시스템에 옮깁니다. 이 문서는 운영 규칙, 꼬이는 원인, 꼬였을 때 되돌리는 방법을 정리합니다.</p>
+  <div class="thesis"><span>변경은 개발 시스템에서만</span><span>요청은 만든 순서대로 옮김</span><span>복구는 되돌리기보다 새 요청으로 바로잡기</span></div>
+</header>
+
+<section id="what">
+  <h2><span class="no">01</span>CTS가 하는 일</h2>
+  <p>CTS(Change and Transport System)는 세 가지를 합니다.<br>
+  ① 무엇을 바꿨는지 요청에 기록합니다.<br>
+  ② 바꾸는 동안 다른 사람이 같은 오브젝트를 못 건드리게 잠급니다.<br>
+  ③ 릴리스한 요청을 경로를 따라 다음 시스템에 넣습니다.</p>
+  <p>시스템 사이의 경로와 반입 큐는 TMS(<code>STMS</code>)가 관리합니다.</p>
+  <div class="diagram dg">
+    <svg viewBox="0 0 980 250" role="img" aria-label="DEV에서 릴리스한 요청이 QAS 반입 큐를 거쳐 테스트 후 PRD로 반입되는 흐름. QAS나 PRD에서 직접 수정하면 안 됨">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+      <rect class="box a" x="20" y="30" width="250" height="150" rx="6"/>
+      <text class="t" x="38" y="60">DEV 개발</text>
+      <text class="s" x="38" y="86">변경 → 요청·작업에 기록</text>
+      <text class="s" x="38" y="106">오브젝트 잠김 (다른 요청 X)</text>
+      <text class="s" x="38" y="126">릴리스 → 버전 저장 · Export</text>
+      <text class="m" x="38" y="158">SE09 · SE10 · SE80</text>
+
+      <rect class="box" x="365" y="30" width="250" height="150" rx="6"/>
+      <text class="t" x="383" y="60">QAS 품질</text>
+      <text class="s" x="383" y="86">반입 큐에 요청이 쌓임</text>
+      <text class="s" x="383" y="106">순서대로 Import → 테스트</text>
+      <text class="s" x="383" y="126">QA 승인</text>
+      <text class="m" x="383" y="158">STMS_IMPORT · STMS_QA</text>
+
+      <rect class="box r" x="710" y="30" width="250" height="150" rx="6"/>
+      <text class="t" x="728" y="60">PRD 운영</text>
+      <text class="s" x="728" y="86">승인된 요청만 반입</text>
+      <text class="s" x="728" y="106">QAS와 같은 순서로</text>
+      <text class="s" x="728" y="126">반입 로그 확인</text>
+      <text class="m" x="728" y="158">STMS_IMPORT · STMS_QUEUES</text>
+
+      <path class="ln" d="M270,105 H363" marker-end="url(#ar)"/>
+      <text class="s" x="282" y="96">Export</text>
+      <path class="ln" d="M615,105 H708" marker-end="url(#ar)"/>
+      <text class="s" x="626" y="96">승인 후</text>
+
+      <path class="ln w" d="M490,180 V215 H145 V182" marker-end="url(#ar)"/>
+      <path class="ln w" d="M835,180 V215 H490"/>
+      <text class="wt" x="520" y="236">QAS·PRD에서 직접 수정 금지 — 고칠 것은 DEV에서 새 요청으로</text>
+    </svg>
+  </div>
+</section>
+
+<section id="concepts">
+  <h2><span class="no">02</span>기본 개념</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>개념</th><th>설명</th><th>보는 곳</th></tr></thead>
+    <tbody>
+      <tr><td>패키지 · 운송 레이어</td><td>오브젝트는 패키지에 속하고, 패키지의 운송 레이어가 어느 경로로 갈지 정합니다. <code>$TMP</code>(로컬)는 운송되지 않습니다.</td><td><code>SE80</code>, <code>TDEVC</code></td></tr>
+      <tr><td>원본 시스템</td><td>오브젝트를 처음 만든 시스템. 원본 시스템에서만 정상 수정이 되고, 다른 시스템에서 고치면 Repair가 됩니다.</td><td><code>TADIR</code> SRCSYSTEM, <code>SE03</code></td></tr>
+      <tr><td>요청 · 작업</td><td>요청(Request) 아래에 개발자별 작업(Task)이 붙습니다. 작업을 모두 릴리스해야 요청을 릴리스할 수 있습니다.</td><td><code>SE09</code>/<code>SE10</code>, <code>E070</code>, <code>E071</code></td></tr>
+      <tr><td>오브젝트 잠금</td><td>요청에 들어간 Workbench 오브젝트는 그 요청이 릴리스될 때까지 다른 요청에 못 넣습니다.</td><td><code>TLOCK</code></td></tr>
+      <tr><td>버전</td><td>요청을 릴리스할 때 오브젝트 버전이 저장됩니다. 되돌릴 때 이 버전을 씁니다.</td><td>SE80 버전 관리, <code>VRSD</code></td></tr>
+      <tr><td>클라이언트 설정</td><td>Customizing 변경을 자동으로 요청에 기록할지, 변경을 막을지 정합니다. QAS·PRD는 변경 불가로 둡니다.</td><td><code>SCC4</code>, <code>T000</code></td></tr>
+      <tr><td>시스템 변경 옵션</td><td>시스템 전체의 Repository 변경 허용 여부. QAS·PRD는 Not Modifiable.</td><td><code>SE06</code> (<code>RSWBO004</code>)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Workbench와 Customizing 한눈에</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Workbench</th><th>Customizing</th></tr></thead>
+    <tbody>
+      <tr><td>옮기는 것</td><td>개발 오브젝트 (프로그램·테이블·CDS)</td><td>설정값 (SPRO·SM30)</td></tr>
+      <tr><td>적용 범위</td><td>모든 클라이언트</td><td>기록한 클라이언트만</td></tr>
+      <tr><td>잠금·버전</td><td>있음 — 되돌릴 수 있음</td><td>없음 — 나중 값이 덮어씀 <span class="chip doc">문서 기준</span></td></tr>
+      <tr><td>조심할 것</td><td>의존 오브젝트 누락</td><td>반입 순서</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">한 변경 건이 두 요청으로 나뉠 수 있습니다. 예: Fiori 앱은 Workbench, 런치패드 Space·Page는 Customizing. 같은 티켓으로 묶어 함께 옮깁니다.</p>
+
+</section>
+
+<section id="merge">
+  <h2><span class="no">03</span>CTS 생성 및 Merge</h2>
+  <p>변경을 시작하기 전에 요청을 만들고, 필요하면 여러 요청을 하나로 합칩니다.</p>
+
+  <h3>요청 만들기</h3>
+  <div class="diagram dg">
+    <svg viewBox="0 0 980 244" role="img" aria-label="요청은 SE09에서 직접 만들거나 저장할 때 뜨는 창에서 만든다. 요청 아래에 내 작업과 Add User로 추가한 동료 작업이 붙고, 담당자가 바뀌면 Change Owner로 바꾼다"><defs><marker id="ar-create" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect class="box" x="10" y="10" width="250" height="104" rx="6"/><text class="t" x="24" y="36">직접 만들기</text><text class="s" x="24" y="58">Create… → 유형 선택</text><text class="s" x="24" y="76">→ 설명(티켓 번호) → 저장</text><text class="m" x="24" y="100">SE09 · SE10</text><rect class="box" x="10" y="128" width="250" height="104" rx="6"/><text class="t" x="24" y="154">저장할 때 만들기</text><text class="s" x="24" y="176">오브젝트·설정 저장 시 뜨는 창</text><text class="s" x="24" y="194">→ Create Request</text><text class="m" x="24" y="218">SE80 · ADT · SPRO · SM30</text><rect class="box a" x="320" y="10" width="330" height="222" rx="6"/><text class="t" x="336" y="38">요청 (Request)</text><text class="s" x="336" y="58">설명에 티켓 번호 · 유형 K / W</text><rect class="box" x="336" y="76" width="298" height="64" rx="6"/><text class="t" x="350" y="102">작업 · 나</text><text class="s" x="350" y="124">요청을 만들면 자동으로 생김</text><rect class="box" x="336" y="152" width="298" height="64" rx="6"/><text class="t" x="350" y="178">작업 · 동료</text><text class="s" x="350" y="200">Add User → 아이디 입력</text><rect class="box r" x="710" y="60" width="260" height="122" rx="6"/><text class="t" x="724" y="86">담당자가 바뀌면</text><text class="s" x="724" y="108">Change Owner…로</text><text class="s" x="724" y="126">요청·작업 소유자 변경</text><text class="m" x="724" y="168">SE09 · SE10</text><path class="ln" d="M260,62 H290 V108 H318" marker-end="url(#ar-create)"/><path class="ln" d="M260,180 H290 V134 H318" marker-end="url(#ar-create)"/><path class="ln" d="M650,121 H708" marker-end="url(#ar-create)"/></svg>
+  </div>
+
+  <h3>요청 합치기 (Merge)</h3>
+  <p>방법은 두 가지이고, 차이는 <b>잠금</b>입니다. 요청은 릴리스해야 오브젝트 잠금이 풀립니다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>A. 릴리스 전에 Merge</th><th>B. 릴리스 후 새 요청으로 묶기</th></tr></thead>
+    <tbody>
+      <tr><td>이럴 때</td><td>묶음에 담기는 내용이 확실해야 할 때</td><td>다른 사람이 같은 오브젝트를 이어서 고쳐야 할 때</td></tr>
+      <tr><td>잠금</td><td>합친 요청으로 옮겨져 계속 잠김 → 아무도 끼어들 수 없음</td><td>릴리스로 풀림 → 그 사이 다른 수정이 끼어들 수 있음</td></tr>
+      <tr><td>원래 요청</td><td>삭제됨 (되돌릴 수 없음)</td><td>남음 — 반입 큐에도 남음</td></tr>
+      <tr><td>담기는 소스</td><td>합친 요청 릴리스 시점의 DEV 소스</td><td>묶음 요청 릴리스 시점의 DEV 소스 (원래 요청 릴리스 때 버전 아님)</td></tr>
+      <tr><td>가장 조심할 것</td><td>다른 티켓을 섞으면 다시 나눌 수 없음</td><td>원래 요청이 나중에 또 반입되어 덮어씀</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>A. 릴리스 전에 Merge — SE09/SE10</h4>
+  <div class="diagram dg">
+    <svg viewBox="0 0 980 262" role="img" aria-label="요청 A와 B를 Merge하면 A의 오브젝트·작업·잠금이 B로 옮겨지고 A는 삭제된다. 모든 작업을 릴리스한 뒤 B를 릴리스한다"><defs><marker id="ar-mergea" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect class="box w" x="10" y="10" width="230" height="96" rx="6"/><text class="m" x="24" y="36">원본 요청</text><text class="t" x="24" y="56">요청 A</text><text class="s" x="24" y="78">오브젝트 · 작업 · 잠금</text><rect class="box" x="10" y="126" width="230" height="96" rx="6"/><text class="m" x="24" y="152">대상 요청</text><text class="t" x="24" y="172">요청 B</text><text class="s" x="24" y="194">오브젝트 · 작업 · 잠금</text><rect class="box a" x="300" y="60" width="200" height="96" rx="6"/><text class="t" x="314" y="86">Merge…</text><text class="s" x="314" y="108">A에 커서 → B 번호 입력</text><text class="m" x="314" y="142">SE09 · SE10</text><rect class="box r" x="560" y="60" width="200" height="96" rx="6"/><text class="m" x="574" y="86">결과</text><text class="t" x="574" y="106">요청 B</text><text class="s" x="574" y="128">A + B 내용 · 잠금 유지</text><text class="wt" x="574" y="146">요청 A는 삭제됨</text><rect class="box" x="820" y="60" width="150" height="96" rx="6"/><text class="t" x="834" y="86">릴리스</text><text class="s" x="834" y="108">모든 작업 먼저</text><text class="s" x="834" y="126">→ 요청 B</text><path class="ln" d="M240,58 H270 V96 H298" marker-end="url(#ar-mergea)"/><path class="ln" d="M240,174 H270 V120 H298" marker-end="url(#ar-mergea)"/><path class="ln" d="M500,108 H558" marker-end="url(#ar-mergea)"/><path class="ln" d="M760,108 H818" marker-end="url(#ar-mergea)"/><text class="s" x="10" y="250">원본 번호는 티켓·대장에서 대상 번호로 고칩니다. 다른 사람 작업이 덜 끝나면 요청 B 전체를 보낼 수 없습니다.</text></svg>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>합쳐지지 않는 경우</th><th>메시지</th></tr></thead>
+    <tbody>
+      <tr><td>둘 중 하나라도 이미 릴리스됨</td><td>— (B 방법 사용)</td></tr>
+      <tr><td>유형이 다름 (Workbench ↔ Customizing)</td><td><code>TK 775</code></td></tr>
+      <tr><td>운송 대상이 다름</td><td><code>TK 776</code></td></tr>
+      <tr><td>클라이언트가 다름</td><td><code>TK 437</code></td></tr>
+      <tr><td>원본이 다른 요청 밑의 작업 / 대상이 작업</td><td><code>TK 774</code> / <code>TK 777</code></td></tr>
+      <tr><td>대상이 보호 상태이고 내가 소유자가 아님</td><td><code>TR 827</code></td></tr>
+      <tr><td>CTS 프로젝트가 다름</td><td><code>TO 077</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>B. 릴리스 후 새 요청으로 묶기</h4>
+  <div class="diagram dg">
+    <svg viewBox="0 0 980 204" role="img" aria-label="원래 요청 릴리스 후, 열린 요청을 확인하고, 새 요청에 Include Objects로 오브젝트를 담아 릴리스한 뒤 원래 요청을 정리한다"><defs><marker id="ar-mergeb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect class="box" x="10" y="10" width="207" height="158" rx="6"/><text class="m" x="24" y="36">1</text><text class="t" x="24" y="56">원래 요청 릴리스</text><text class="s" x="24" y="78">잠금이 풀림</text><text class="s" x="24" y="96">→ 다른 수정이 끼어들 수 있음</text><text class="m" x="24" y="154">SE09</text><path class="ln" d="M217,89 H259" marker-end="url(#ar-mergeb)"/><rect class="box" x="261" y="10" width="207" height="158" rx="6"/><text class="m" x="275" y="36">2</text><text class="t" x="275" y="56">묶기 직전 확인</text><text class="s" x="275" y="78">같은 오브젝트가 든</text><text class="s" x="275" y="96">열린 요청이 있나</text><text class="m" x="275" y="154">RSWBO040</text><path class="ln" d="M468,89 H510" marker-end="url(#ar-mergeb)"/><rect class="box" x="512" y="10" width="207" height="158" rx="6"/><text class="m" x="526" y="36">3</text><text class="t" x="526" y="56">새 요청에 담기</text><text class="s" x="526" y="78">Include Objects…</text><text class="s" x="526" y="96">QAS 테스트만: ToC</text><text class="s" x="526" y="114">PRD까지: Workbench</text><text class="m" x="526" y="154">RSWBO060</text><path class="ln" d="M719,89 H761" marker-end="url(#ar-mergeb)"/><rect class="box w" x="763" y="10" width="207" height="158" rx="6"/><text class="m" x="777" y="36">4</text><text class="t" x="777" y="56">원래 요청 정리</text><text class="s" x="777" y="78">Workbench 묶음 → 원래 요청</text><text class="s" x="777" y="96">PRD 큐에서 빼기</text><text class="s" x="777" y="114">ToC 묶음 → 원래 요청 순서대로</text><text class="m" x="777" y="154">STMS</text><text class="s" x="10" y="196">릴리스와 묶기 사이 시간은 짧게. 묶음에는 원래 요청 때 버전이 아니라 묶음 릴리스 시점의 DEV 소스가 담깁니다.</text></svg>
+  </div>
+</section>
+
+<section id="rules">
+  <h2><span class="no">04</span>꼭 지킬 것 두 가지</h2>
+  <h3>① 반입 순서를 지킨다</h3>
+  <div class="diagram dg">
+    <svg viewBox="0 0 980 190" role="img" aria-label="DEV에서 릴리스한 순서 그대로 QAS와 PRD에 반입한다. 급한 요청을 먼저 넣었다면 앞선 요청이 덮어쓰지 않는지 RSWBO040으로 확인한다"><defs><marker id="ar-order" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="t" x="10" y="34">DEV 릴리스</text><rect class="box a" x="170" y="10" width="130" height="36" rx="5"/><text class="s" x="184" y="33">요청 1</text><path class="ln" d="M300,28 H338" marker-end="url(#ar-order)"/><rect class="box a" x="340" y="10" width="130" height="36" rx="5"/><text class="s" x="354" y="33">요청 2</text><path class="ln" d="M470,28 H508" marker-end="url(#ar-order)"/><rect class="box a" x="510" y="10" width="130" height="36" rx="5"/><text class="s" x="524" y="33">요청 3</text><text class="t" x="10" y="88">QAS 반입</text><rect class="box " x="170" y="64" width="130" height="36" rx="5"/><text class="s" x="184" y="87">요청 1</text><path class="ln" d="M300,82 H338" marker-end="url(#ar-order)"/><rect class="box " x="340" y="64" width="130" height="36" rx="5"/><text class="s" x="354" y="87">요청 2</text><path class="ln" d="M470,82 H508" marker-end="url(#ar-order)"/><rect class="box " x="510" y="64" width="130" height="36" rx="5"/><text class="s" x="524" y="87">요청 3</text><text class="t" x="10" y="142">PRD 반입</text><rect class="box r" x="170" y="118" width="130" height="36" rx="5"/><text class="s" x="184" y="141">요청 1</text><path class="ln" d="M300,136 H338" marker-end="url(#ar-order)"/><rect class="box r" x="340" y="118" width="130" height="36" rx="5"/><text class="s" x="354" y="141">요청 2</text><path class="ln" d="M470,136 H508" marker-end="url(#ar-order)"/><rect class="box r" x="510" y="118" width="130" height="36" rx="5"/><text class="s" x="524" y="141">요청 3</text><rect class="box w" x="700" y="10" width="270" height="144" rx="6"/><text class="t" x="716" y="36">급한 요청을 먼저 넣었다면</text><text class="s" x="716" y="60">같은 오브젝트가 든 앞선 요청이</text><text class="s" x="716" y="78">나중에 들어가 덮어쓰지 않는지 확인</text><text class="m" x="716" y="140">RSWBO040</text><text class="s" x="10" y="178">같은 오브젝트를 담은 요청은 릴리스 순서대로, PRD는 QAS와 같은 순서로 넣습니다.</text></svg>
+  </div>
+  <h3>② 어디까지 넘어갔는지 확인한다</h3>
+  <div class="diagram dg">
+    <svg viewBox="0 0 980 160" role="img" aria-label="요청 하나는 Transport Logs, 시스템 기준은 STMS 반입 이력과 추적으로 확인하고 대장에 적는다"><defs><marker id="ar-where" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect class="box a" x="10" y="10" width="290" height="138" rx="6"/><text class="t" x="24" y="36">요청 하나 기준</text><text class="s" x="24" y="58">요청 → Transport Logs</text><text class="s" x="24" y="76">DEV Export · QAS · PRD</text><text class="s" x="24" y="94">반입 여부와 RC</text><text class="m" x="24" y="134">SE09 · SE01</text><path class="ln" d="M300,79 H342" marker-end="url(#ar-where)"/><rect class="box" x="344" y="10" width="290" height="138" rx="6"/><text class="t" x="358" y="36">시스템 기준</text><text class="s" x="358" y="58">QAS·PRD 큐 → Import History</text><text class="s" x="358" y="76">개요 STMS_QUEUES</text><text class="s" x="358" y="94">추적 STMS_TRACK</text><text class="m" x="358" y="134">STMS_IMPORT</text><path class="ln" d="M634,79 H676" marker-end="url(#ar-where)"/><rect class="box r" x="678" y="10" width="290" height="138" rx="6"/><text class="t" x="692" y="36">대장에 기록</text><text class="s" x="692" y="58">요청 · 티켓</text><text class="s" x="692" y="76">QAS 반입·RC · 승인</text><text class="s" x="692" y="94">PRD 반입·RC</text><text class="m" x="692" y="134">아래 표</text></svg>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>요청</th><th>내용 (티켓)</th><th>QAS 반입 · RC</th><th>QA 승인</th><th>PRD 반입 · RC</th></tr></thead>
+    <tbody>
+      <tr><td><code>DEVK900101</code></td><td>[CR-1234] 주문 승인 앱</td><td>11-03 · 0</td><td>11-04</td><td>11-06 · 0</td></tr>
+      <tr><td><code>DEVK900105</code></td><td>[CR-1240] 단가 계산 수정</td><td>11-05 · 4</td><td>—</td><td>대기</td></tr>
+    </tbody>
+  </table></div>
+  <p class="codecap">대장 예시. 요청 번호는 예시입니다.</p>
+</section>
+
+<section id="broken">
+  <h2><span class="no">05</span>CTS가 꼬이는 경우</h2>
+  <p>대부분 <b>반입 순서가 뒤바뀌어서</b> 생깁니다. 같은 오브젝트를 담은 요청은 나중에 들어간 것이 이기기 때문에, 옛 요청이 늦게 들어가면 새 버전이 옛 버전으로 덮입니다.</p>
+  <div class="diagram dg">
+    <svg viewBox="0 0 900 200" role="img" aria-label="DEV에서 요청1(버전1), 요청2(버전2) 순서로 릴리스했는데 QAS에 요청2, 요청1 순서로 반입해 최종 상태가 옛 버전1이 된 예">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+      <text class="t" x="20" y="34">DEV 릴리스 순서</text>
+      <rect class="box a" x="200" y="12" width="150" height="36" rx="5"/><text class="s" x="214" y="35">요청 1 · 프로그램 v1</text>
+      <path class="ln" d="M350,30 H398" marker-end="url(#ar2)"/>
+      <rect class="box a" x="400" y="12" width="150" height="36" rx="5"/><text class="s" x="414" y="35">요청 2 · 프로그램 v2</text>
+      <text class="t" x="20" y="114">QAS 반입 순서</text>
+      <rect class="box" x="200" y="92" width="150" height="36" rx="5"/><text class="s" x="214" y="115">요청 2 먼저 (급해서)</text>
+      <path class="ln" d="M350,110 H398" marker-end="url(#ar2)"/>
+      <rect class="box w" x="400" y="92" width="150" height="36" rx="5"/><text class="s" x="414" y="115">요청 1 나중에</text>
+      <path class="ln" d="M550,110 H618" marker-end="url(#ar2)"/>
+      <rect class="box w" x="620" y="84" width="260" height="52" rx="5"/><text class="wt" x="636" y="106">최종 상태 = v1 (옛 버전)</text><text class="s" x="636" y="126">v2의 수정이 사라짐</text>
+      <text class="s" x="20" y="180">같은 오브젝트를 담은 요청은 마지막에 반입된 내용이 남습니다.</text>
+    </svg>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>상황</th><th>무슨 일이 생기나</th></tr></thead>
+    <tbody>
+      <tr><td>A. 급한 요청을 먼저 넣음</td><td>같은 오브젝트를 담은 앞선 요청이 나중에 들어가 새 버전을 옛 버전으로 덮어씀</td></tr>
+      <tr><td>B. 단독 반입 후 큐에 남겨 둠</td><td>나중에 "전체 반입"을 할 때 그 요청이 다시 들어가, 그 사이 넣은 새 요청을 덮어씀</td></tr>
+      <tr><td>C. 쓰는 쪽이 먼저 들어감</td><td>테이블·데이터 엘리먼트·CDS가 든 요청보다 그걸 쓰는 프로그램 요청이 먼저 들어가 RC 8, 활성화 오류, 덤프</td></tr>
+      <tr><td>D. QAS와 PRD 순서가 다름</td><td>QAS에서 테스트한 상태와 PRD 결과가 달라짐</td></tr>
+      <tr><td>E. Customizing 순서 뒤바뀜</td><td>같은 설정 키를 담은 옛 요청이 늦게 들어가 설정값이 예전 값으로 돌아감. 잠금·버전이 없어 더 잘 생김 <span class="chip doc">문서 기준</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="recover">
+  <h2><span class="no">06</span>복구 방법</h2>
+  <div class="note">원칙: 옛 요청을 다시 넣어 맞추려 하지 말고, <b>기존 요청을 복사한 새 요청으로 DEV의 현재 버전을 다시 보냅니다.</b> 새 요청이 마지막에 들어가므로 최종 상태가 맞게 됩니다.</div>
+
+  <h3>확인 순서</h3>
+  <div class="diagram dg">
+    <svg viewBox="0 0 980 162" role="img" aria-label="반입 이력으로 순서를 보고, 같은 오브젝트가 든 요청을 찾고, DEV와 버전을 비교한다"><defs><marker id="ar-check" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect class="box" x="10" y="10" width="290" height="140" rx="6"/><text class="m" x="24" y="36">1</text><text class="t" x="24" y="56">어떤 순서로 들어갔나</text><text class="s" x="24" y="78">QAS·PRD Import History</text><text class="s" x="24" y="96">요청별 Transport Logs</text><text class="m" x="24" y="136">STMS_IMPORT</text><path class="ln" d="M300,80 H342" marker-end="url(#ar-check)"/><rect class="box" x="344" y="10" width="290" height="140" rx="6"/><text class="m" x="358" y="36">2</text><text class="t" x="358" y="56">어느 요청들에 있나</text><text class="s" x="358" y="78">같은 오브젝트가 든 요청 찾기</text><text class="s" x="358" y="96">→ 1번 순서와 맞춰 보기</text><text class="m" x="358" y="136">RSWBO040</text><path class="ln" d="M634,80 H676" marker-end="url(#ar-check)"/><rect class="box" x="678" y="10" width="290" height="140" rx="6"/><text class="m" x="692" y="36">3</text><text class="t" x="692" y="56">지금 어느 버전인가</text><text class="s" x="692" y="78">프로그램: 버전 원격 비교</text><text class="s" x="692" y="96">설정값: SCMP로 DEV와 비교</text><text class="m" x="692" y="136">SE80 · SCMP</text></svg>
+  </div>
+
+  <h3>기존 요청을 복사해서 다시 보내기</h3>
+  <p>기존 요청의 오브젝트 목록을 새 요청에 복사해서 릴리스하면, <b>기존 요청 당시 버전이 아니라 지금 DEV에 있는 소스</b>가 담깁니다. 이 새 요청을 마지막에 넣으면 QAS·PRD가 DEV 최신 상태로 맞춰집니다.</p>
+  <div class="diagram dg">
+    <svg viewBox="0 0 980 180" role="img" aria-label="새 요청을 만들고 Include Objects로 기존 요청 오브젝트를 복사해 릴리스한 뒤 QAS와 PRD에 마지막으로 반입한다"><defs><marker id="ar-copy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect class="box" x="10" y="10" width="207" height="158" rx="6"/><text class="m" x="24" y="36">1</text><text class="t" x="24" y="56">새 요청 생성</text><text class="s" x="24" y="78">PRD까지: Workbench</text><text class="s" x="24" y="96">(설정은 Customizing)</text><text class="s" x="24" y="114">QAS 확인만: ToC</text><text class="m" x="24" y="154">SE09 Create…</text><path class="ln" d="M217,89 H259" marker-end="url(#ar-copy)"/><rect class="box" x="261" y="10" width="207" height="158" rx="6"/><text class="m" x="275" y="36">2</text><text class="t" x="275" y="56">오브젝트 복사</text><text class="s" x="275" y="78">Include Objects…</text><text class="s" x="275" y="96">→ 기존 요청 번호 입력</text><text class="s" x="275" y="114">여러 개: RSWBO070</text><text class="m" x="275" y="154">RSWBO060</text><path class="ln" d="M468,89 H510" marker-end="url(#ar-copy)"/><rect class="box a" x="512" y="10" width="207" height="158" rx="6"/><text class="m" x="526" y="36">3</text><text class="t" x="526" y="56">릴리스</text><text class="s" x="526" y="78">지금 DEV 소스가</text><text class="s" x="526" y="96">Export됨</text><text class="m" x="526" y="154">SE09</text><path class="ln" d="M719,89 H761" marker-end="url(#ar-copy)"/><rect class="box r" x="763" y="10" width="207" height="158" rx="6"/><text class="m" x="777" y="36">4</text><text class="t" x="777" y="56">마지막에 반입</text><text class="s" x="777" y="78">QAS → PRD 순서</text><text class="s" x="777" y="96">반입 후 버전 비교로</text><text class="s" x="777" y="114">DEV와 같은지 확인</text><text class="m" x="777" y="154">STMS_IMPORT</text></svg>
+  </div>
+  <div class="callout">
+    <h3>복사 전에 확인할 것</h3>
+    <ul>
+      <li><b>지금 DEV 상태가 그대로 갑니다.</b> 그 사이 누가 같은 오브젝트를 고치고 있으면(다른 열린 요청) 덜 끝난 수정까지 같이 갑니다. <code>RSWBO040</code>으로 같은 오브젝트가 든 열린 요청이 없는지 먼저 봅니다.</li>
+      <li>오브젝트가 다른 열린 요청에 잠겨 있으면 Workbench 요청에 넣을 수 없습니다. 그 요청을 정리하거나 Transport of Copies를 씁니다. <span class="chip doc">문서 기준</span></li>
+      <li>활성화하지 않은 수정은 담기지 않습니다. 릴리스 전에 모두 활성화합니다. <span class="chip doc">문서 기준</span></li>
+    </ul>
+  </div>
+
+  <h3>상황별 처리</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>상황</th><th>처리</th><th>도구</th></tr></thead>
+    <tbody>
+      <tr><td>A · B · E 덮어씀</td><td>위 방법으로 기존 요청을 복사한 새 요청을 QAS → PRD 순서로 반입. B는 단독 반입한 요청을 큐에서 정리해 다시 들어가지 않게 함</td><td><code>RSWBO060</code>, <code>STMS_IMPORT</code></td></tr>
+      <tr><td>C 쓰는 쪽이 먼저</td><td>빠진 요청(테이블·CDS 등)을 먼저 반입한 뒤, 실패한 요청을 다시 반입</td><td>반입 로그, <code>STMS_IMPORT</code></td></tr>
+      <tr><td>D QAS·PRD 순서 다름</td><td>두 시스템의 Import History를 비교해 차이 나는 오브젝트를 찾고, 새 요청으로 PRD를 QAS와 맞춤</td><td><code>STMS_IMPORT</code>, <code>RSWBO040</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout">
+    <h3>복구할 때 조심할 것</h3>
+    <ul>
+      <li>옛 요청 재반입과 반입 옵션(원본 덮어쓰기 등)은 최종 상태를 확실히 알 때만 씁니다. <span class="chip doc">옵션 이름은 문서 기준</span></li>
+      <li>손대기 전에 현재 순서와 버전을 대장에 적어 둡니다.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="tools">
+  <h2><span class="no">07</span>도구 모음</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>T-code</th><th>이름</th><th>쓰는 때</th></tr></thead>
+    <tbody>
+      <tr><td><code>SE09</code> / <code>SE10</code></td><td>Transport Organizer</td><td>요청 생성·조회·릴리스, Merge</td></tr>
+      <tr><td><code>SE01</code></td><td>Transport Organizer (Extended)</td><td>요청 상세·로그</td></tr>
+      <tr><td><code>SE03</code></td><td>Transport Organizer Tools</td><td>오브젝트 검색, 원본 시스템·패키지 변경</td></tr>
+      <tr><td><code>STMS</code></td><td>Transport Management System</td><td>반입·반입 이력, 시스템·경로 구성</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <span>T-code·리포트 이름, 요청 유형 값은 S/4HANA 2025 시스템(TSTC, TSTCT, TRDIR, TRDIRT, DD07T, DD02L)에서, Merge 조건과 메시지는 함수 TRINT_MERGE_CHECK_* · TRINT_MERGE_REQUESTS 소스와 T100에서 확인했습니다. <code>RDDIT076</code> 리포트는 이 버전에서 찾을 수 없어 넣지 않았습니다.</span>
+  <span><span class="chip doc">문서 기준</span> 표시는 시스템 값으로 확인하지 못한 내용입니다. 실제 시스템 구성(QAS·PRD 이름, 경로)과 승인 절차에 맞게 다듬어야 합니다.</span>
+  <span>개인이 정리한 학습 자료이며 SAP SE의 공식 자료가 아닙니다. SAP, S/4HANA, Fiori는 SAP SE의 상표입니다. 최종 갱신 2026-12-01. © ghchoi3060 · 무단 복제·재배포 금지</span>
+</footer>
+</main>
+</div>
+
+</body>
+</html>
